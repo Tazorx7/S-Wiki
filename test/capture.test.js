@@ -5,10 +5,16 @@ const assert = require('node:assert/strict');
 const { plan, region } = require('../lib/capture');
 
 test('capture command per platform', () => {
-  assert.deepEqual(plan('linux', true, '/tmp/a.png'), [['slurp', []], ['grim', ['-g', '<geometry>', '/tmp/a.png']]]);
-  assert.deepEqual(plan('linux', false, '/tmp/a.png'), [['scrot', ['-s', '/tmp/a.png']]]);
-  assert.deepEqual(plan('darwin', false, '/tmp/a.png'), [['screencapture', ['-i', '-x', '/tmp/a.png']]]);
-  assert.equal(plan('win32', false, '/tmp/a.png')[0][0], 'powershell');
+  const has = () => true;
+  assert.deepEqual(plan('linux', true, '/tmp/a.png', has), [['slurp', []], ['grim', ['-g', '<geometry>', '/tmp/a.png']]]);
+  assert.deepEqual(plan('linux', false, '/tmp/a.png', has), [['scrot', ['-s', '/tmp/a.png']]]);
+  assert.deepEqual(plan('darwin', false, '/tmp/a.png', has), [['screencapture', ['-i', '-x', '/tmp/a.png']]]);
+  assert.equal(plan('win32', false, '/tmp/a.png', has)[0][0], 'powershell');
+});
+
+test('wayland falls back to gnome-screenshot when slurp/grim are absent', () => {
+  const has = cmd => cmd === 'gnome-screenshot';
+  assert.deepEqual(plan('linux', true, '/tmp/a.png', has), [['gnome-screenshot', ['-a', '-f', '/tmp/a.png']]]);
 });
 
 test('cancelled region selection returns null without touching the file', () => {
@@ -25,6 +31,7 @@ test('wayland geometry from slurp is passed to grim', () => {
   region('/tmp/a.png', {
     platform: 'linux',
     wayland: true,
+    has: () => true,
     runner: (cmd, args) => {
       calls.push([cmd, args]);
       return { status: 0, stdout: '10,20 100x50', stderr: '', error: '' };

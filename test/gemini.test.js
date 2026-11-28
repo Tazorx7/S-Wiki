@@ -51,3 +51,47 @@ test('ask sends the key in a header and returns the validated answer', async () 
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+const success = { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"answer":"ok","choices":[]}' }] } }] }) };
+const modelOf = url => url.split('/').pop().split(':')[0];
+
+test('auto falls back past unavailable models and caches the winner', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'swiki-auto-'));
+  const imagePath = path.join(dir, 'capture.png');
+  fs.writeFileSync(imagePath, Buffer.from('png'));
+  const seen = [];
+  const fetchImpl = async url => {
+    const name = modelOf(url);
+    seen.push(name);
+    if (name === 'gemini-3.5-flash-lite') return success;
+    return { ok: false, status: 404, json: async () => ({ error: { message: 'Model not found' } }) };
+  };
+  try {
+    assert.deepEqual(await ask({ imagePath, question: '?', key: 'k', model: 'auto', fetchImpl, root: dir }), { answer: 'ok', choices: [] });
+    assert.deepEqual(seen, ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+    assert.equal(fs.readFileSync(path.join(dir, '.model-cache'), 'utf8').trim(), 'gemini-3.5-flash-lite');
+
+    const cached = [];
+    await ask({ imagePath, question: '?', key: 'k', model: 'auto', root: dir, fetchImpl: async url => { cached.push(modelOf(url)); return success; } });
+    assert.deepEqual(cached, ['gemini-3.5-flash-lite']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('auto does not fall back on quota errors', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'swiki-auto-'));
+  const imagePath = path.join(dir, 'capture.png');
+  fs.writeFileSync(imagePath, Buffer.from('png'));
+  const seen = [];
+  const fetchImpl = async url => {
+    seen.push(modelOf(url));
+    return { ok: false, status: 429, json: async () => ({ error: { message: 'Quota exceeded' } }) };
+  };
+  try {
+    await assert.rejects(ask({ imagePath, question: '?', key: 'k', model: 'auto', fetchImpl, root: dir }), /Quota exceeded/);
+    assert.deepEqual(seen, ['gemini-4-hydrogen']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
