@@ -34,7 +34,7 @@ Bind the `screen-ask` command in your desktop environment — no in-app hotkey l
 
 ## Region capture
 
-- **Wayland:** `gnome-screenshot -a` if available (no install on GNOME); otherwise `slurp` + `grim` (two small packages).
+- **Wayland:** `slurp` + `grim` if available, then `gnome-screenshot -a`, then full-screen `ffmpeg -f x11grab` (no region selection on that last path).
 - **X11:** `scrot -s`.
 - **macOS:** built-in `screencapture -i`.
 - **Windows:** built-in PowerShell + .NET selection form (`lib/capture-windows.ps1`).

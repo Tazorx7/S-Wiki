@@ -17,6 +17,25 @@ test('wayland falls back to gnome-screenshot when slurp/grim are absent', () => 
   assert.deepEqual(plan('linux', true, '/tmp/a.png', has), [['gnome-screenshot', ['-a', '-f', '/tmp/a.png']]]);
 });
 
+test('wayland falls back to full-screen ffmpeg when selectors are absent', () => {
+  const has = cmd => cmd === 'ffmpeg';
+  assert.equal(plan('linux', true, '/tmp/a.png', has)[0][0], 'ffmpeg');
+});
+
+test('region tries the next capture candidate after a tool failure', () => {
+  const calls = [];
+  region('/tmp/never-created.png', {
+    platform: 'linux',
+    wayland: true,
+    has: cmd => cmd === 'gnome-screenshot' || cmd === 'ffmpeg',
+    runner: cmd => {
+      calls.push(cmd);
+      return { status: cmd === 'ffmpeg' ? 0 : 2, stdout: '', stderr: 'failed', error: '' };
+    },
+  });
+  assert.deepEqual(calls, ['gnome-screenshot', 'ffmpeg']);
+});
+
 test('cancelled region selection returns null without touching the file', () => {
   const result = region('/tmp/never-created.png', {
     platform: 'linux',

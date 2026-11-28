@@ -71,7 +71,7 @@ S-Wiki/
 
 | OS | Command | Notes |
 |---|---|---|
-| Linux Wayland | `slurp` (stdout = `x,y wxh`) → `grim -g <geometry> <out>`; fallback `gnome-screenshot -a -f <out>` | Prefer slurp/grim when installed; otherwise use GNOME's built-in selector, so many desktops need no install. If neither exists → clear error naming the tools. |
+| Linux Wayland | `slurp` → `grim -g <geometry> <out>`; then `gnome-screenshot -a -f <out>`; then `ffmpeg -f x11grab -frames:v 1 <out>` | Candidates are tried in order; a failed selector falls through to the next. ffmpeg is full-screen only. If none exist → clear error naming the tools. |
 | Linux X11 | `scrot -s <out>` | Tiny binary. |
 | macOS | `screencapture -i -x <out>` | Built in; `-i` interactive selection, `-x` no sound. |
 | Windows | `powershell -NoProfile -STA -File lib/capture-windows.ps1 -Output <out>` | Built-in .NET `System.Windows.Forms` translucent full-screen form; drag to select; Esc cancels. Output path comes from `mkdtemp`. |
