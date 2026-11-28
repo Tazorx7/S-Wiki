@@ -20,6 +20,8 @@ screen-ask --setup-keys          # map A/B/C/D to your RGB keys (optional)
 
 The answer is printed and copied to the clipboard. Screenshots are deleted immediately after the request; nothing is stored.
 
+Set `GEMINI_MODEL=auto` in `.env` to try `gemini-4-hydrogen`, then `gemini-3.8-flash`, then `gemini-3.5-flash-lite`, using the first one your key can access. The chosen model is cached in `.model-cache`; delete that file to re-probe. Quota and key errors are never treated as "model unavailable".
+
 ## Hotkey setup (one-time)
 
 Bind the `screen-ask` command in your desktop environment — no in-app hotkey listener is needed (and Wayland does not allow one):
@@ -32,7 +34,7 @@ Bind the `screen-ask` command in your desktop environment — no in-app hotkey l
 
 ## Region capture
 
-- **Wayland:** `slurp` + `grim` (two small packages).
+- **Wayland:** `slurp` + `grim` for region selection if available; otherwise the xdg-desktop-portal helper (`python3` + `python3-gi`, already on GNOME) captures the real screen automatically — no manual screenshots; then `gnome-screenshot -a`, then full-screen `ffmpeg -f x11grab` (X11-only, black for native Wayland windows).
 - **X11:** `scrot -s`.
 - **macOS:** built-in `screencapture -i`.
 - **Windows:** built-in PowerShell + .NET selection form (`lib/capture-windows.ps1`).

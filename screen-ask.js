@@ -85,6 +85,7 @@ async function main() {
       question,
       key: config.key,
       model: config.model,
+      root: ROOT,
     });
 
     console.log(answer);
