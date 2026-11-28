@@ -71,7 +71,7 @@ S-Wiki/
 
 | OS | Command | Notes |
 |---|---|---|
-| Linux Wayland | `slurp` → `grim -g <geometry> <out>`; then `gnome-screenshot -a -f <out>`; then `ffmpeg -f x11grab -frames:v 1 <out>` | Candidates are tried in order; a failed selector falls through to the next. ffmpeg is full-screen only. If none exist → clear error naming the tools. |
+| Linux Wayland | `slurp` → `grim -g <geometry> <out>`; then `python3 lib/capture-portal.py <out>` (non-interactive), then the same with `interactive`; then `gnome-screenshot -a -f <out>`; then `ffmpeg -f x11grab -frames:v 1 <out>` | Portal capture sees native Wayland windows and needs no manual screenshot; it needs `python3-gi` (present on GNOME). X11/ffmpeg is last because Xwayland's guard window makes native Wayland windows black. If none exist → clear error naming the tools. |
 | Linux X11 | `scrot -s <out>` | Tiny binary. |
 | macOS | `screencapture -i -x <out>` | Built in; `-i` interactive selection, `-x` no sound. |
 | Windows | `powershell -NoProfile -STA -File lib/capture-windows.ps1 -Output <out>` | Built-in .NET `System.Windows.Forms` translucent full-screen form; drag to select; Esc cancels. Output path comes from `mkdtemp`. |

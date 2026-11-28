@@ -79,6 +79,24 @@ test('auto falls back past unavailable models and caches the winner', async () =
   }
 });
 
+test('transient 503 retries the same model instead of falling back', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'swiki-retry-'));
+  const imagePath = path.join(dir, 'capture.png');
+  fs.writeFileSync(imagePath, Buffer.from('png'));
+  let calls = 0;
+  const fetchImpl = async () => {
+    calls += 1;
+    if (calls === 1) return { ok: false, status: 503, json: async () => ({ error: { message: 'High demand' } }) };
+    return success;
+  };
+  try {
+    assert.deepEqual(await ask({ imagePath, question: '?', key: 'k', model: 'gemini-4-hydrogen', fetchImpl, root: dir }), { answer: 'ok', choices: [] });
+    assert.equal(calls, 2);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('auto does not fall back on quota errors', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'swiki-auto-'));
   const imagePath = path.join(dir, 'capture.png');

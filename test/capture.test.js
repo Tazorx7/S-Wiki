@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
 const { plan, region } = require('../lib/capture');
 
 test('capture command per platform', () => {
@@ -20,6 +21,28 @@ test('wayland falls back to gnome-screenshot when slurp/grim are absent', () => 
 test('wayland falls back to full-screen ffmpeg when selectors are absent', () => {
   const has = cmd => cmd === 'ffmpeg';
   assert.equal(plan('linux', true, '/tmp/a.png', has)[0][0], 'ffmpeg');
+});
+
+test('wayland uses the portal helper when available', () => {
+  const has = cmd => cmd === 'python3';
+  assert.deepEqual(plan('linux', true, '/tmp/a.png', has), [
+    ['python3', [path.join(__dirname, '..', 'lib', 'capture-portal.py'), '/tmp/a.png']],
+  ]);
+});
+
+test('portal exit 1 is a failure, not a cancelled selection', () => {
+  const calls = [];
+  const result = region(__filename, {
+    platform: 'linux',
+    wayland: true,
+    has: cmd => cmd === 'python3' || cmd === 'ffmpeg',
+    runner: cmd => {
+      calls.push(cmd);
+      return { status: cmd === 'python3' ? 1 : 0, stdout: '', stderr: 'portal failed', error: '' };
+    },
+  });
+  assert.equal(result, __filename);
+  assert.deepEqual(calls, ['python3', 'python3', 'ffmpeg']);
 });
 
 test('region tries the next capture candidate after a tool failure', () => {
