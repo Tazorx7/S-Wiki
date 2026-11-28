@@ -24,7 +24,7 @@ test('wayland falls back to full-screen ffmpeg when selectors are absent', () =>
 
 test('region tries the next capture candidate after a tool failure', () => {
   const calls = [];
-  region('/tmp/never-created.png', {
+  assert.throws(() => region('/tmp/never-created.png', {
     platform: 'linux',
     wayland: true,
     has: cmd => cmd === 'gnome-screenshot' || cmd === 'ffmpeg',
@@ -32,7 +32,7 @@ test('region tries the next capture candidate after a tool failure', () => {
       calls.push(cmd);
       return { status: cmd === 'ffmpeg' ? 0 : 2, stdout: '', stderr: 'failed', error: '' };
     },
-  });
+  }), /gnome-screenshot failed/);
   assert.deepEqual(calls, ['gnome-screenshot', 'ffmpeg']);
 });
 
