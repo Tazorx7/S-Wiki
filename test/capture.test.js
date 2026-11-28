@@ -1,0 +1,34 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { plan, region } = require('../lib/capture');
+
+test('capture command per platform', () => {
+  assert.deepEqual(plan('linux', true, '/tmp/a.png'), [['slurp', []], ['grim', ['-g', '<geometry>', '/tmp/a.png']]]);
+  assert.deepEqual(plan('linux', false, '/tmp/a.png'), [['scrot', ['-s', '/tmp/a.png']]]);
+  assert.deepEqual(plan('darwin', false, '/tmp/a.png'), [['screencapture', ['-i', '-x', '/tmp/a.png']]]);
+  assert.equal(plan('win32', false, '/tmp/a.png')[0][0], 'powershell');
+});
+
+test('cancelled region selection returns null without touching the file', () => {
+  const result = region('/tmp/never-created.png', {
+    platform: 'linux',
+    wayland: false,
+    runner: () => ({ status: 1, stdout: '', stderr: '', error: '' }),
+  });
+  assert.equal(result, null);
+});
+
+test('wayland geometry from slurp is passed to grim', () => {
+  const calls = [];
+  region('/tmp/a.png', {
+    platform: 'linux',
+    wayland: true,
+    runner: (cmd, args) => {
+      calls.push([cmd, args]);
+      return { status: 0, stdout: '10,20 100x50', stderr: '', error: '' };
+    },
+  });
+  assert.deepEqual(calls[1], ['grim', ['-g', '10,20 100x50', '/tmp/a.png']]);
+});
